@@ -1,0 +1,392 @@
+﻿<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>AgriConnect - Supplier</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f7f5;
+            color: #222;
+            < !DOCTYPE html>
+        }
+
+        nav {
+            background: #2e7d32;
+            padding: 12px 20px;
+        }
+
+            nav a {
+                color: #fff;
+                text-decoration: none;
+                font-weight: bold;
+                margin-right: 16px;
+            }
+
+        .box {
+            max-width: 960px;
+            margin: 24px auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .row {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        button {
+            padding: 8px 14px;
+            margin-right: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        th {
+            background: #eef5ef;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="role-switcher"></div>
+    <div id=" page-content"></div>
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="farmers.html">Farmers</a>
+        <a href="crops.html">Crops</a>
+        <a href="supplyRequest.html">Supply Requests</a>
+        <a href="orders.html">Orders</a>
+        <a href="supplier.html">Supplier</a>
+    </nav>
+
+    <div class="box">
+        <h2 id="formTitle">Add Supply Item</h2>
+        <form id="supplyForm">
+            <input type="hidden" id="supplyItemId" value="0" />
+
+            <div class="row">
+                <label for="supplierName">Supplier Name</label>
+                <input type="text" id="supplierName" required="required" />
+            </div>
+
+            <div class="row">
+                <label for="itemName">Item Name</label>
+                <input type="text" id="itemName" required="required" />
+            </div>
+
+            <div class="row">
+                <label for="description">Description</label>
+                <input type="text" id="description" />
+            </div>
+
+            <div class="row">
+                <label for="quantityAvailable">Quantity Available</label>
+                <input type="number" id="quantityAvailable" required="required" step="0.01" />
+            </div>
+
+            <div class="row">
+                <label for="unit">Unit</label>
+                <input type="text" id="unit" required="required" value="kg" />
+            </div>
+
+            <div class="row">
+                <label for="unitPrice">Unit Price</label>
+                <input type="number" id="unitPrice" required="required" step="0.01" />
+            </div>
+
+            <div class="row">
+                <label for="status">Status</label>
+                <select id="status">
+                    <option value="Available">Available</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                </select>
+            </div>
+
+            <button type="submit" id="saveBtn">Save Item</button>
+            <button type="button" id="cancelBtn" style="display:none;">Cancel</button>
+            <div id="msg"></div>
+        </form>
+
+        <h2>Supply Items</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Supplier</th>
+                    <th>Item</th>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Unit</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="suppliesBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+                            // @ts-nocheck
+                            var apiUrl = "/api/Supplies";
+                            var itemsCache = [];
+
+                            function byId(id) {
+                              return document.getElementById(id);
+                            }
+
+                            function readVal(id) {
+                              var el = byId(id);
+                              return el ? el.value : "";
+                            }
+
+                            function setVal(id, v) {
+                              var el = byId(id);
+                              if (el) {
+                                el.value = (v === null || v === undefined) ? "" : String(v);
+                              }
+                            }
+
+                            function setText(id, t) {
+                              var el = byId(id);
+                              if (el) {
+                                el.textContent = t;
+                              }
+                            }
+
+                            function setMsg(text, isErr) {
+                              var el = byId("msg");
+                              if (el) {
+                                el.textContent = text;
+                                el.style.color = isErr ? "red" : "green";
+                              }
+                            }
+
+                            function resetForm() {
+                              var f = byId("supplyForm");
+                              if (f && f.reset) {
+                                f.reset();
+                              }
+                              setVal("supplyItemId", "0");
+                              setVal("unit", "kg");
+                              setVal("status", "Available");
+                              setText("formTitle", "Add Supply Item");
+                              setText("saveBtn", "Save Item");
+                              var c = byId("cancelBtn");
+                              if (c) {
+                                c.style.display = "none";
+                              }
+                            }
+
+                            function editByIndex(idx) {
+                              var it = itemsCache[idx];
+                              if (!it) {
+                                return;
+                              }
+                              setVal("supplyItemId", it.supplyItemId || it.SupplyItemId || it.id || 0);
+                              setVal("supplierName", it.supplierName || it.SupplierName || "");
+                              setVal("itemName", it.itemName || it.ItemName || "");
+                              setVal("description", it.description || it.Description || "");
+                              setVal("quantityAvailable", it.quantityAvailable || it.QuantityAvailable || 0);
+                              setVal("unit", it.unit || it.Unit || "kg");
+                              setVal("unitPrice", it.unitPrice || it.UnitPrice || 0);
+                              setVal("status", it.status || it.Status || "Available");
+                              setText("formTitle", "Edit Supply Item");
+                              setText("saveBtn", "Update Item");
+                              var c = byId("cancelBtn");
+                              if (c) {
+                                c.style.display = "inline";
+                              }
+                            }
+
+                            function sendReq(method, url, payload, done) {
+                              var xhr = new XMLHttpRequest();
+                              xhr.open(method, url, true);
+                              xhr.setRequestHeader("Content-Type", "application/json");
+                              xhr.onreadystatechange = function () {
+                                if (xhr.readyState === 4) {
+                                  if (xhr.status >= 200 && xhr.status < 300) {
+                                    done(null, xhr.responseText);
+                                  } else {
+                                    done(new Error("Error " + xhr.status + ": " + xhr.responseText), null);
+                                  }
+                                }
+                              };
+                              xhr.send(payload ? JSON.stringify(payload) : null);
+                            }
+
+                            function removeItem(id) {
+                              if (!confirm("Delete item #" + id + "?")) {
+                                return;
+                              }
+                              sendReq("DELETE", apiUrl + "/" + id, null, function (err) {
+                                if (err) {
+                                  setMsg(err.message, true);
+                                  return;
+                                }
+                                setMsg("Deleted #" + id, false);
+                                loadItems();
+                              });
+                            }
+
+                            function addCell(tr, val) {
+                              var td = document.createElement("td");
+                              td.textContent = (val === null || val === undefined) ? "" : String(val);
+                              tr.appendChild(td);
+                            }
+
+                            function renderRows(list) {
+                              var tbody = byId("suppliesBody");
+                              if (!tbody) {
+                                return;
+                              }
+                              tbody.innerHTML = "";
+
+                              if (!list || list.length === 0) {
+                                var emptyTr = document.createElement("tr");
+                                var emptyTd = document.createElement("td");
+                                emptyTd.setAttribute("colspan", "9");
+                                emptyTd.textContent = "No supply items yet.";
+                                emptyTr.appendChild(emptyTd);
+                                tbody.appendChild(emptyTr);
+                                return;
+                              }
+
+                              for (var i = 0; i < list.length; i++) {
+                                (function (item) {
+                                  var id = item.supplyItemId || item.SupplyItemId || item.id || 0;
+                                  var tr = document.createElement("tr");
+
+                                  addCell(tr, id);
+                                  addCell(tr, item.supplierName || item.SupplierName || "");
+                                  addCell(tr, item.itemName || item.ItemName || "");
+                                  addCell(tr, item.description || item.Description || "");
+                                  addCell(tr, item.quantityAvailable || item.QuantityAvailable || 0);
+                                  addCell(tr, item.unit || item.Unit || "");
+                                  addCell(tr, item.unitPrice || item.UnitPrice || 0);
+                                  addCell(tr, item.status || item.Status || "");
+
+                                  var actionTd = document.createElement("td");
+
+                                  var editBtn = document.createElement("button");
+                                  editBtn.type = "button";
+                                  editBtn.textContent = "Edit";
+                                  editBtn.onclick = function () {
+                                    var idx = itemsCache.indexOf(item);
+                                    if (idx >= 0) {
+                                      editByIndex(idx);
+                                    }
+                                  };
+
+                                  var delBtn = document.createElement("button");
+                                  delBtn.type = "button";
+                                  delBtn.textContent = "Delete";
+                                  delBtn.onclick = function () {
+                                    removeItem(id);
+                                  };
+
+                                  actionTd.appendChild(editBtn);
+                                  actionTd.appendChild(delBtn);
+                                  tr.appendChild(actionTd);
+                                  tbody.appendChild(tr);
+                                })(list[i]);
+                              }
+                            }
+
+                            function loadItems() {
+                              sendReq("GET", apiUrl, null, function (err, text) {
+                                if (err) {
+                                  setMsg(err.message, true);
+                                  return;
+                                }
+                                var parsed = JSON.parse(text || "[]");
+                                itemsCache = Array.isArray(parsed) ? parsed : [];
+                                renderRows(itemsCache);
+                              });
+                            }
+
+                            var fEl = byId("supplyForm");
+                            if (fEl) {
+                              fEl.onsubmit = function (e) {
+                                if (e && e.preventDefault) {
+                                  e.preventDefault();
+                                }
+                                var id = Number(readVal("supplyItemId") || 0);
+                                var payload = {
+                                  supplierName: readVal("supplierName"),
+                                  itemName: readVal("itemName"),
+                                  description: readVal("description"),
+                                  quantityAvailable: Number(readVal("quantityAvailable")),
+                                  unit: readVal("unit"),
+                                  unitPrice: Number(readVal("unitPrice")),
+                                  status: readVal("status")
+                                };
+                                if (id > 0) {
+                                  payload.supplyItemId = id;
+                                }
+
+                                var url = id > 0 ? (apiUrl + "/" + id) : apiUrl;
+                                var method = id > 0 ? "PUT" : "POST";
+
+                                sendReq(method, url, payload, function (err) {
+                                  if (err) {
+                                    setMsg(err.message, true);
+                                    return;
+                                  }
+                                  setMsg("Saved successfully!", false);
+                                  resetForm();
+                                  loadItems();
+                                });
+
+                                return false;
+                              };
+                            }
+
+                            var cEl = byId("cancelBtn");
+                            if (cEl) {
+                              cEl.onclick = resetForm;
+                            }
+
+                            loadItems();
+    </script>
+    </div>
+    <script src="role-gate.js"></script>
+    <script>
+                        enforceRoleAccess("Supplier")
+    </script>
+    <script src="role-gate.js"></script>
+    <script>
+                  enforceRoleAccess("Supplier");
+    </script>
+</body>
+</html>

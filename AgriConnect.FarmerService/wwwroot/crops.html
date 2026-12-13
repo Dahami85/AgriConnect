@@ -1,0 +1,421 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crop Listings - AgriConnect</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: #f4f7f5;
+            color: #1f2933;
+        }
+
+        header {
+            background-color: #1e5631;
+            color: #ffffff;
+            padding: 18px 32px;
+        }
+
+            header h1 {
+                margin: 0 0 4px 0;
+                font-size: 22px;
+            }
+
+        nav {
+            background-color: #2c6e49;
+            padding: 10px 32px;
+            display: flex;
+            gap: 20px;
+        }
+
+            nav a {
+                color: #ffffff;
+                text-decoration: none;
+                font-weight: bold;
+                font-size: 14px;
+            }
+
+                nav a:hover {
+                    text-decoration: underline;
+                }
+
+        main {
+            max-width: 1120px;
+            margin: 24px auto;
+            padding: 0 20px;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input, select {
+            padding: 8px 10px;
+            border: 1px solid #cbd2d9;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            background-color: #1e5631;
+            color: #ffffff;
+        }
+
+            button.secondary-btn {
+                background-color: #486581;
+            }
+
+            button.edit-btn {
+                background-color: #175cd3;
+                padding: 5px 10px;
+                font-size: 13px;
+                margin-right: 6px;
+            }
+
+            button.delete-btn {
+                background-color: #b42318;
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            background: #ffffff;
+        }
+
+        th, td {
+            border: 1px solid #d9e2ec;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #eef4f0;
+        }
+
+        #statusMsg {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AgriConnect - Crop Listings</h1>
+        <p>Publish, load, update, and remove harvested crop listings</p>
+    </header>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="farmers.html">Farmers</a>
+        <a href="supplyRequest.html">Supply Requests</a>
+        <a href="crops.html">Crops</a>
+        <a href="orders.html">Orders</a>
+    </nav>
+
+    <main>
+        <section class="box">
+            <h2 id="formTitle">Add Crop Listing</h2>
+            <form id="cropForm" class="row">
+                <input type="hidden" id="editingId" value="" />
+                <input type="number" id="farmerId" placeholder="Farmer ID" required />
+                <input type="text" id="cropName" placeholder="Crop Name" required />
+                <input type="text" id="description" placeholder="Description" />
+                <input type="number" step="0.01" id="quantity" placeholder="Quantity" required />
+                <select id="unit">
+                    <option value="kg">kg</option>
+                    <option value="bags">bags</option>
+                    <option value="units">units</option>
+                </select>
+                <input type="date" id="expectedDate" />
+                <select id="status">
+                    <option value="Available">Available</option>
+                    <option value="Reserved">Reserved</option>
+                    <option value="Sold">Sold</option>
+                </select>
+                <button type="submit" id="submitBtn">Add Crop</button>
+                <button type="button" id="cancelEditBtn" class="secondary-btn" style="display:none;">Cancel</button>
+            </form>
+            <p id="statusMsg"></p>
+        </section>
+
+        <section class="box">
+            <h2>Crop Listings</h2>
+            <button type="button" id="refreshBtn">Load Crops</button>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Farmer ID</th>
+                        <th>Crop Name</th>
+                        <th>Description</th>
+                        <th>Quantity</th>
+                        <th>Expected Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="cropsBody">
+                    <tr><td colspan="8">Loading crops...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>// @ts-nocheck
+    const apiBase = "/api/crops";
+    const statusMsgEl = document.getElementById("statusMsg");
+    const tbodyEl = document.getElementById("cropsBody");
+    const formEl = document.getElementById("cropForm");
+    const formTitleEl = document.getElementById("formTitle");
+    const submitBtnEl = document.getElementById("submitBtn");
+    const cancelEditBtnEl = document.getElementById("cancelEditBtn");
+    const editingIdEl = document.getElementById("editingId");
+
+    const farmerIdEl = document.getElementById("farmerId");
+    const cropNameEl = document.getElementById("cropName");
+    const descriptionEl = document.getElementById("description");
+    const quantityEl = document.getElementById("quantity");
+    const unitEl = document.getElementById("unit");
+    const expectedDateEl = document.getElementById("expectedDate");
+    const statusSelectEl = document.getElementById("status");
+
+    function getId(item) {
+      return item.cropId ?? item.CropId ?? item.id ?? item.Id ?? "";
+    }
+
+    function getFarmerId(item) {
+      return item.farmerId ?? item.FarmerId ?? "";
+    }
+
+    function getCropName(item) {
+      return item.cropName ?? item.CropName ?? "";
+    }
+
+    function getDescription(item) {
+      return item.description ?? item.Description ?? "";
+    }
+
+    function getQuantity(item) {
+      return item.quantity ?? item.Quantity ?? "";
+    }
+
+    function getUnit(item) {
+      return item.unit ?? item.Unit ?? "kg";
+    }
+
+    function getExpectedDate(item) {
+      return item.expectedDate ?? item.ExpectedDate ?? "";
+    }
+
+    function getStatus(item) {
+      return item.status ?? item.Status ?? "Available";
+    }
+
+    function formatDate(rawDate) {
+      if (!rawDate) return "";
+      const dt = new Date(rawDate);
+      if (isNaN(dt.getTime())) return String(rawDate);
+      return dt.toLocaleDateString();
+    }
+
+    function toDateInputValue(rawDate) {
+      if (!rawDate) return "";
+      const dt = new Date(rawDate);
+      if (isNaN(dt.getTime())) return "";
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function setTableMessage(message) {
+      tbodyEl.innerHTML = "";
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 8;
+      td.textContent = message;
+      tr.appendChild(td);
+      tbodyEl.appendChild(tr);
+    }
+
+    function resetFormMode() {
+      editingIdEl.value = "";
+      formEl.reset();
+      unitEl.value = "kg";
+      statusSelectEl.value = "Available";
+      formTitleEl.textContent = "Add Crop Listing";
+      submitBtnEl.textContent = "Add Crop";
+      cancelEditBtnEl.style.display = "none";
+    }
+
+    function startEditCrop(item) {
+      const id = getId(item);
+      editingIdEl.value = String(id);
+      farmerIdEl.value = getFarmerId(item);
+      cropNameEl.value = getCropName(item);
+      descriptionEl.value = getDescription(item);
+      quantityEl.value = getQuantity(item);
+      unitEl.value = getUnit(item);
+      expectedDateEl.value = toDateInputValue(getExpectedDate(item));
+      statusSelectEl.value = getStatus(item);
+      formTitleEl.textContent = "Update Crop #" + id;
+      submitBtnEl.textContent = "Update Crop";
+      cancelEditBtnEl.style.display = "inline-block";
+      statusMsgEl.textContent = "Editing Crop #" + id + "...";
+    }
+
+    async function loadCrops() {
+      setTableMessage("Loading crops...");
+      try {
+        const res = await fetch(apiBase);
+        if (!res.ok) {
+          setTableMessage("Error " + res.status + " loading crops");
+          return;
+        }
+
+        const crops = await res.json();
+        if (!Array.isArray(crops) || crops.length === 0) {
+          setTableMessage("No crop listings found. Add one above.");
+          return;
+        }
+
+        tbodyEl.innerHTML = "";
+        for (const c of crops) {
+          const id = getId(c);
+          const qtyText = getQuantity(c) + " " + getUnit(c);
+          const values = [
+            id,
+            getFarmerId(c),
+            getCropName(c),
+            getDescription(c),
+            qtyText,
+            formatDate(getExpectedDate(c)),
+            getStatus(c)
+          ];
+
+          const tr = document.createElement("tr");
+          for (const val of values) {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+
+          const tdAction = document.createElement("td");
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "edit-btn";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", function () {
+            startEditCrop(c);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "delete-btn";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", function () {
+            deleteCrop(id);
+          });
+
+          tdAction.appendChild(editBtn);
+          tdAction.appendChild(delBtn);
+          tr.appendChild(tdAction);
+          tbodyEl.appendChild(tr);
+        }
+      } catch (err) {
+        setTableMessage("Error: " + err.message);
+      }
+    }
+
+    async function deleteCrop(id) {
+      if (!id) return;
+      statusMsgEl.textContent = "Deleting crop #" + id + "...";
+      try {
+        const res = await fetch(apiBase + "/" + id, { method: "DELETE" });
+        if (!res.ok) {
+          const msg = await res.text();
+          statusMsgEl.textContent = "Delete failed (" + res.status + "): " + msg;
+          return;
+        }
+        if (editingIdEl.value === String(id)) {
+          resetFormMode();
+        }
+        statusMsgEl.textContent = "Crop #" + id + " deleted successfully!";
+        await loadCrops();
+      } catch (err) {
+        statusMsgEl.textContent = "Error deleting crop: " + err.message;
+      }
+    }
+
+    formEl.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const idToUpdate = editingIdEl.value.trim();
+      const isUpdating = idToUpdate.length > 0;
+
+      const payload = {
+        farmerId: Number(farmerIdEl.value),
+        cropName: cropNameEl.value.trim(),
+        description: descriptionEl.value.trim(),
+        quantity: Number(quantityEl.value),
+        unit: unitEl.value,
+        expectedDate: expectedDateEl.value || new Date().toISOString(),
+        status: statusSelectEl.value
+      };
+
+      if (isUpdating) {
+        payload.cropId = Number(idToUpdate);
+      }
+
+      statusMsgEl.textContent = isUpdating ? "Updating crop #" + idToUpdate + "..." : "Saving crop...";
+
+      try {
+        const url = isUpdating ? apiBase + "/" + idToUpdate : apiBase;
+        const method = isUpdating ? "PUT" : "POST";
+
+        const res = await fetch(url, {
+          method: method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const msg = await res.text();
+          statusMsgEl.textContent = (isUpdating ? "Update failed (" : "Add failed (") + res.status + "): " + msg;
+          return;
+        }
+
+        statusMsgEl.textContent = isUpdating
+          ? "Crop #" + idToUpdate + " updated successfully!"
+          : "Crop listing added successfully!";
+        resetFormMode();
+        await loadCrops();
+      } catch (err) {
+        statusMsgEl.textContent = "Error saving crop: " + err.message;
+      }
+    });
+
+    cancelEditBtnEl.addEventListener("click", resetFormMode);
+    document.getElementById("refreshBtn").addEventListener("click", loadCrops);
+    loadCrops();</script>
+</body>
+</html>

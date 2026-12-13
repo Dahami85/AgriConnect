@@ -1,0 +1,301 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriConnect - Officer Advisories</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 16px;
+            background: #f6f8f6;
+            color: #222;
+        }
+
+        h1 {
+            color: #2e6f40;
+        }
+
+        .card {
+            background: #fff;
+            padding: 18px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 75px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-save {
+            background: #2e6f40;
+            color: #fff;
+        }
+
+        .btn-cancel {
+            background: #777;
+            color: #fff;
+            margin-left: 6px;
+        }
+
+        .btn-edit {
+            background: #1d6fa5;
+            color: #fff;
+            margin-right: 6px;
+        }
+
+        .btn-delete {
+            background: #c0392b;
+            color: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #2e6f40;
+            color: #fff;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #2e6f40;
+        }
+    </style>
+</head>
+<body>
+    <div id="role-switcher"></div>   
+    <div id="page-content"></div>
+    <h1>Officer Advisories</h1>
+
+    <div class="card">
+        <h3 id="formTitle">Add New Advisory</h3>
+        <form id="advisoryForm">
+            <input type="hidden" id="advisoryId" />
+            <div class="grid">
+                <div>
+                    <label for="officerName">Officer Name</label>
+                    <input type="text" id="officerName" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="region">Region</label>
+                    <input type="text" id="region" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="cropType">Crop Type</label>
+                    <input type="text" id="cropType" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="status">Status</label>
+                    <select id="status">
+                        <option value="Active">Active</option>
+                        <option value="Resolved">Resolved</option>
+                        <option value="Archived">Archived</option>
+                    </select>
+                </div>
+                <div class="full">
+                    <label for="advisoryNotes">Advisory Notes</label>
+                    <textarea id="advisoryNotes" maxlength="500" required></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 14px;">
+                <button type="submit" class="btn-save" id="saveBtn">Save Advisory</button>
+                <button type="button" class="btn-cancel" id="cancelBtn" onclick="resetOfficerForm()" style="display:none;">Cancel</button>
+            </div>
+            <div id="msg"></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Saved Advisories</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Officer</th>
+                    <th>Region</th>
+                    <th>Crop</th>
+                    <th>Notes</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="advisoryTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+// @ts-nocheck
+                const officerApiUrl = '/api/OfficerAdvisories';
+
+                function getInput(id) {
+                    return document.getElementById(id);
+                }
+
+                async function loadAdvisories() {
+                    const res = await fetch(officerApiUrl);
+                    const data = await res.json();
+                    const tbody = document.getElementById('advisoryTableBody');
+                    if (!tbody) return;
+                    tbody.innerHTML = '';
+
+                    data.forEach(function (item) {
+                        const tr = document.createElement('tr');
+                        const safeJson = encodeURIComponent(JSON.stringify(item));
+                        tr.innerHTML =
+                            '<td>' + item.advisoryId + '</td>' +
+                            '<td>' + escapeOfficerHtml(item.officerName) + '</td>' +
+                            '<td>' + escapeOfficerHtml(item.region) + '</td>' +
+                            '<td>' + escapeOfficerHtml(item.cropType) + '</td>' +
+                            '<td>' + escapeOfficerHtml(item.advisoryNotes) + '</td>' +
+                            '<td>' + escapeOfficerHtml(item.status) + '</td>' +
+                            '<td>' +
+                                '<button type="button" class="btn-edit" onclick="editAdvisoryByEncoded(\'' + safeJson + '\')">Edit</button>' +
+                                '<button type="button" class="btn-delete" onclick="deleteAdvisory(' + item.advisoryId + ')">Delete</button>' +
+                            '</td>';
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                const advisoryForm = document.getElementById('advisoryForm');
+                if (advisoryForm) {
+                    advisoryForm.addEventListener('submit', async function (e) {
+                        e.preventDefault();
+                        const idVal = getInput('advisoryId').value;
+                        const payload = {
+                            advisoryId: idVal ? Number(idVal) : 0,
+                            officerName: getInput('officerName').value.trim(),
+                            region: getInput('region').value.trim(),
+                            cropType: getInput('cropType').value.trim(),
+                            advisoryNotes: getInput('advisoryNotes').value.trim(),
+                            status: getInput('status').value
+                        };
+
+                        const res = await fetch(idVal ? officerApiUrl + '/' + idVal : officerApiUrl, {
+                            method: idVal ? 'PUT' : 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (res.ok) {
+                            showOfficerMessage(idVal ? 'Advisory updated!' : 'Advisory created!');
+                            resetOfficerForm();
+                            loadAdvisories();
+                        } else {
+                            showOfficerMessage('Error saving advisory.');
+                        }
+                    });
+                }
+
+                function editAdvisoryByEncoded(encoded) {
+                    const item = JSON.parse(decodeURIComponent(encoded));
+                    getInput('advisoryId').value = String(item.advisoryId);
+                    getInput('officerName').value = item.officerName || '';
+                    getInput('region').value = item.region || '';
+                    getInput('cropType').value = item.cropType || '';
+                    getInput('advisoryNotes').value = item.advisoryNotes || '';
+                    getInput('status').value = item.status || 'Active';
+
+                    const formTitle = document.getElementById('formTitle');
+                    const saveBtn = document.getElementById('saveBtn');
+                    const cancelBtn = document.getElementById('cancelBtn');
+                    if (formTitle) formTitle.textContent = 'Edit Advisory #' + item.advisoryId;
+                    if (saveBtn) saveBtn.textContent = 'Update Advisory';
+                    if (cancelBtn) cancelBtn.style.display = 'inline-block';
+                }
+
+                async function deleteAdvisory(id) {
+                    if (!confirm('Delete this advisory?')) return;
+                    const res = await fetch(officerApiUrl + '/' + id, { method: 'DELETE' });
+                    if (res.ok) {
+                        showOfficerMessage('Advisory deleted!');
+                        loadAdvisories();
+                    }
+                }
+
+                function resetOfficerForm() {
+                    if (advisoryForm) advisoryForm.reset();
+                    getInput('advisoryId').value = '';
+                    const formTitle = document.getElementById('formTitle');
+                    const saveBtn = document.getElementById('saveBtn');
+                    const cancelBtn = document.getElementById('cancelBtn');
+                    if (formTitle) formTitle.textContent = 'Add New Advisory';
+                    if (saveBtn) saveBtn.textContent = 'Save Advisory';
+                    if (cancelBtn) cancelBtn.style.display = 'none';
+                }
+
+                function showOfficerMessage(text) {
+                    const msg = document.getElementById('msg');
+                    if (!msg) return;
+                    msg.textContent = text;
+                    setTimeout(function () { msg.textContent = ''; }, 3000);
+                }
+
+                function escapeOfficerHtml(str) {
+                    return String(str || '').replace(/[&<>"']/g, function (m) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+                    });
+                }
+
+                loadAdvisories();
+    </script>
+    </div>
+    <script src="role-gate.js"></script>
+    <script>
+    enforceRoleAccess("Officer");
+    </script>
+</body>
+
+<script src="role-gate.js"></script>
+<script>
+enforceRoleAccess("Officer");
+</script>
+</html>

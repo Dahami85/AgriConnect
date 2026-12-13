@@ -1,0 +1,201 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriConnect - Farmer Service</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f5;
+            color: #1f2933;
+        }
+
+        .top-header {
+            background-color: #1b5e20;
+            color: #ffffff;
+            padding: 18px 24px;
+        }
+
+            .top-header h1 {
+                margin: 0 0 4px 0;
+                font-size: 24px;
+            }
+
+            .top-header p {
+                margin: 0 0 12px 0;
+                font-size: 13px;
+                color: #e8f5e9;
+            }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+            .nav-links a {
+                color: #ffffff;
+                text-decoration: none;
+                font-size: 14px;
+                font-weight: bold;
+            }
+
+                .nav-links a:hover {
+                    text-decoration: underline;
+                }
+
+        #page-content {
+            max-width: 960px;
+            margin: 24px auto;
+            padding: 0 20px;
+        }
+
+        .hero-banner {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 24px;
+            background-color: #1b5e20;
+            max-height: 220px;
+        }
+
+        .banner-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+            opacity: 0.78;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background: linear-gradient(to top, rgba(15, 45, 18, 0.85), rgba(15, 45, 18, 0.15));
+            color: #ffffff;
+        }
+
+            .hero-overlay h2 {
+                margin: 0 0 6px 0;
+                font-size: 20px;
+            }
+
+            .hero-overlay p {
+                margin: 0;
+                font-size: 13px;
+                color: #e8f5e9;
+            }
+
+        .section-title {
+            margin: 0 0 6px 0;
+            font-size: 22px;
+        }
+
+        .section-subtitle {
+            margin: 0 0 18px 0;
+            color: #52606d;
+            font-size: 14px;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+        }
+
+        .module-card {
+            background: #ffffff;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            padding: 14px;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .card-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 6px;
+            display: block;
+        }
+
+        .module-card h3 {
+            margin: 0;
+            font-size: 17px;
+            color: #1b5e20;
+        }
+
+        .module-card p {
+            margin: 0;
+            font-size: 13px;
+            color: #616e7c;
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <h1>AgriConnect - Farmer Service</h1>
+        <p>Microservice portal for farmer registration, supply request, crop listings, and order confirmation.</p>
+        <nav class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="login.html">Login</a>
+            <a href="farmers.html">Farmers</a>
+            <a href="supplyRequest.html">Supply Request</a>
+            <a href="crops.html">Crops</a>
+            <a href="orders.html">Orders</a>
+        </nav>
+    </header>
+
+    <div id="page-content">
+        <div class="hero-banner">S
+            <img src="images/banner.jpeg" alt="AgriConnect farm banner" class="banner-img" />
+            <div class="hero-overlay">
+                <h2>Connecting Farmers, Suppliers &amp; Agriculture Services</h2>
+                <p>Manage registered farmers, crop listings, supply request, and orders in one place.</p>
+            </div>
+        </div>
+
+        <h2 class="section-title">Service Overview</h2>
+        <p class="section-subtitle">Welcome to the Farmer Service home page. Choose a module below to view or manage records.</p>
+
+        <div class="module-grid">
+            <a href="farmers.html" class="module-card">
+                <img src="images/farmer.jpeg" alt="Farmers" class="card-img" />
+                <h3>Farmers</h3>
+                <p>View registered farmers and onboard new farmer profiles into the system.</p>
+            </a>
+
+            <a href="crops.html" class="module-card">
+                <img src="images/crops.jpeg" alt="Crops" class="card-img" />
+                <h3>Crops</h3>
+                <p>Publish and manage harvested crop listings, quantities, and availability details.</p>
+            </a>
+
+            <a href="supplyRequest.html" class="module-card">
+                <img src="images/suppliar.jpeg" alt="Supply RequestS" class="card-img" />
+                <h3>Supply Request</h3>
+                <p>Submit supply requests and track incoming responses from suppliers.</p>
+            </a>
+
+            <a href="orders.html" class="module-card">
+                <img src="images/order.jpeg" alt="Orders" class="card-img" />
+                <h3>Orders</h3>
+                <p>Compare quotations, confirm orders, and track delivery status.</p>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

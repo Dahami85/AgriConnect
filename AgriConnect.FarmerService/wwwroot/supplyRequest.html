@@ -1,0 +1,500 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supply Requests - AgriConnect</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: #f4f7f5;
+            color: #1f2933;
+        }
+
+        header {
+            background-color: #1e5631;
+            color: #ffffff;
+            padding: 18px 32px;
+        }
+
+            header h1 {
+                margin: 0 0 4px 0;
+                font-size: 22px;
+            }
+
+        nav {
+            background-color: #2c6e49;
+            padding: 10px 32px;
+            display: flex;
+            gap: 20px;
+        }
+
+            nav a {
+                color: #ffffff;
+                text-decoration: none;
+                font-weight: bold;
+                font-size: 14px;
+            }
+
+                nav a:hover {
+                    text-decoration: underline;
+                }
+
+        main {
+            max-width: 1120px;
+            margin: 24px auto;
+            padding: 0 20px;
+        }
+
+        .box {
+            background: #ffffff;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input, select {
+            padding: 8px 10px;
+            border: 1px solid #cbd2d9;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            background-color: #1e5631;
+            color: #ffffff;
+        }
+
+            button.secondary-btn {
+                background-color: #486581;
+            }
+
+            button.approve-btn {
+                background-color: #067647;
+                padding: 5px 10px;
+                font-size: 13px;
+                margin-right: 6px;
+            }
+
+            button.edit-btn {
+                background-color: #175cd3;
+                padding: 5px 10px;
+                font-size: 13px;
+                margin-right: 6px;
+            }
+
+            button.delete-btn {
+                background-color: #b42318;
+                padding: 5px 10px;
+                font-size: 13px;
+            }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            background: #ffffff;
+        }
+
+        th, td {
+            border: 1px solid #d9e2ec;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #eef4f0;
+        }
+
+        #statusMsg {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>AgriConnect - Supply Requests</h1>
+        <p>Add, load, update, approve, and delete supply requests</p>
+    </header>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="farmers.html">Farmers</a>
+        <a href="supplyRequest.html">Supply Requests</a>
+    </nav>
+
+    <main>
+        <section class="box">
+            <h2 id="formTitle">Add Supply Request</h2>
+            <form id="requestForm" class="row">
+                <input type="hidden" id="editingId" value="" />
+                <input type="hidden" id="requestDate" value="" />
+                <input type="number" id="farmerId" placeholder="Farmer ID" required />
+                <input type="text" id="supplyName" placeholder="Supply Name" required />
+                <input type="text" id="description" placeholder="Description" />
+                <input type="number" step="0.01" id="quantity" placeholder="Quantity" required />
+                <select id="unit">
+                    <option value="kg">kg</option>
+                    <option value="bags">bags</option>
+                    <option value="units">units</option>
+                </select>
+                <select id="status">
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Fulfilled">Fulfilled</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                <button type="submit" id="submitBtn">Add Request</button>
+                <button type="button" id="cancelEditBtn" class="secondary-btn" style="display:none;">Cancel</button>
+            </form>
+            <p id="statusMsg"></p>
+        </section>
+
+        <section class="box">
+            <h2>Supply Requests List</h2>
+            <div class="row">
+                <button type="button" id="refreshBtn">Load Supply Requests</button>
+                <select id="filterStatus">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Approved">Approved</option>
+                    <option value="Fulfilled">Fulfilled</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Farmer ID</th>
+                        <th>Supply Name</th>
+                        <th>Description</th>
+                        <th>Quantity</th>
+                        <th>Request Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="requestsBody">
+                    <tr><td colspan="8">Loading supply requests...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+// @ts-nocheck
+            const apiBase = "/api/supplyrequests";
+            const statusMsgEl = document.getElementById("statusMsg");
+            const tbodyEl = document.getElementById("requestsBody");
+            const formEl = document.getElementById("requestForm");
+            const formTitleEl = document.getElementById("formTitle");
+            const submitBtnEl = document.getElementById("submitBtn");
+            const cancelEditBtnEl = document.getElementById("cancelEditBtn");
+            const editingIdEl = document.getElementById("editingId");
+            const requestDateEl = document.getElementById("requestDate");
+            const filterStatusEl = document.getElementById("filterStatus");
+
+            const farmerIdEl = document.getElementById("farmerId");
+            const supplyNameEl = document.getElementById("supplyName");
+            const descriptionEl = document.getElementById("description");
+            const quantityEl = document.getElementById("quantity");
+            const unitEl = document.getElementById("unit");
+            const statusSelectEl = document.getElementById("status");
+
+            let cachedRequests = [];
+
+            function getId(item) {
+              return item.supplyRequestId ?? item.SupplyRequestId ?? item.id ?? item.Id ?? "";
+            }
+
+            function getFarmerId(item) {
+              return item.farmerId ?? item.FarmerId ?? "";
+            }
+
+            function getSupplyName(item) {
+              return item.supplyName ?? item.SupplyName ?? "";
+            }
+
+            function getDescription(item) {
+              return item.description ?? item.Description ?? "";
+            }
+
+            function getQuantity(item) {
+              return item.quantity ?? item.Quantity ?? "";
+            }
+
+            function getUnit(item) {
+              return item.unit ?? item.Unit ?? "kg";
+            }
+
+            function getRequestDate(item) {
+              return item.requestDate ?? item.RequestDate ?? "";
+            }
+
+            function getStatus(item) {
+              return item.status ?? item.Status ?? "Pending";
+            }
+
+            function formatDate(rawDate) {
+              if (!rawDate) return "";
+              const dt = new Date(rawDate);
+              if (isNaN(dt.getTime())) return String(rawDate);
+              return dt.toLocaleDateString();
+            }
+
+            function setTableMessage(message) {
+              tbodyEl.innerHTML = "";
+              const tr = document.createElement("tr");
+              const td = document.createElement("td");
+              td.colSpan = 8;
+              td.textContent = message;
+              tr.appendChild(td);
+              tbodyEl.appendChild(tr);
+            }
+
+            function resetFormMode() {
+              editingIdEl.value = "";
+              requestDateEl.value = "";
+              formEl.reset();
+              unitEl.value = "kg";
+              statusSelectEl.value = "Pending";
+              formTitleEl.textContent = "Add Supply Request";
+              submitBtnEl.textContent = "Add Request";
+              cancelEditBtnEl.style.display = "none";
+            }
+
+            function startEditRequest(item) {
+              const id = getId(item);
+              editingIdEl.value = String(id);
+              requestDateEl.value = getRequestDate(item);
+              farmerIdEl.value = getFarmerId(item);
+              supplyNameEl.value = getSupplyName(item);
+              descriptionEl.value = getDescription(item);
+              quantityEl.value = getQuantity(item);
+              unitEl.value = getUnit(item);
+              statusSelectEl.value = getStatus(item);
+              formTitleEl.textContent = "Update Supply Request #" + id;
+              submitBtnEl.textContent = "Update Request";
+              cancelEditBtnEl.style.display = "inline-block";
+              statusMsgEl.textContent = "Editing Supply Request #" + id + "...";
+            }
+
+            function renderRequests() {
+              const selectedFilter = filterStatusEl.value;
+              const filtered = selectedFilter === "All"
+                ? cachedRequests
+                : cachedRequests.filter(function (item) {
+                    return getStatus(item) === selectedFilter;
+                  });
+
+              if (!Array.isArray(filtered) || filtered.length === 0) {
+                setTableMessage("No supply requests found for the selected view.");
+                return;
+              }
+
+              tbodyEl.innerHTML = "";
+              for (const item of filtered) {
+                const id = getId(item);
+                const currentStatus = getStatus(item);
+                const qtyText = getQuantity(item) + " " + getUnit(item);
+
+                const values = [
+                  id,
+                  getFarmerId(item),
+                  getSupplyName(item),
+                  getDescription(item),
+                  qtyText,
+                  formatDate(getRequestDate(item)),
+                  currentStatus
+                ];
+
+                const tr = document.createElement("tr");
+                for (const val of values) {
+                  const td = document.createElement("td");
+                  td.textContent = val;
+                  tr.appendChild(td);
+                }
+
+                const tdAction = document.createElement("td");
+
+                if (currentStatus !== "Approved") {
+                  const approveBtn = document.createElement("button");
+                  approveBtn.type = "button";
+                  approveBtn.className = "approve-btn";
+                  approveBtn.textContent = "Approve";
+                  approveBtn.addEventListener("click", function () {
+                    quickUpdateStatus(item, "Approved");
+                  });
+                  tdAction.appendChild(approveBtn);
+                }
+
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "edit-btn";
+                editBtn.textContent = "Edit";
+                editBtn.addEventListener("click", function () {
+                  startEditRequest(item);
+                });
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "delete-btn";
+                delBtn.textContent = "Delete";
+                delBtn.addEventListener("click", function () {
+                  deleteRequest(id);
+                });
+
+                tdAction.appendChild(editBtn);
+                tdAction.appendChild(delBtn);
+                tr.appendChild(tdAction);
+
+                tbodyEl.appendChild(tr);
+              }
+            }
+
+            async function loadRequests() {
+              setTableMessage("Loading supply requests...");
+              try {
+                const res = await fetch(apiBase);
+                if (!res.ok) {
+                  setTableMessage("Error " + res.status + " loading supply requests");
+                  return;
+                }
+
+                const data = await res.json();
+                cachedRequests = Array.isArray(data) ? data : [];
+                renderRequests();
+              } catch (err) {
+                setTableMessage("Error: " + err.message);
+              }
+            }
+
+            async function quickUpdateStatus(item, nextStatus) {
+              const id = getId(item);
+              if (!id) return;
+
+              statusMsgEl.textContent = "Marking request #" + id + " as " + nextStatus + "...";
+              const payload = {
+                supplyRequestId: Number(id),
+                farmerId: Number(getFarmerId(item)),
+                supplyName: String(getSupplyName(item)),
+                description: String(getDescription(item)),
+                quantity: Number(getQuantity(item)),
+                unit: String(getUnit(item)),
+                requestDate: getRequestDate(item) || new Date().toISOString(),
+                status: nextStatus
+              };
+
+              try {
+                const res = await fetch(apiBase + "/" + id, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                  const msg = await res.text();
+                  statusMsgEl.textContent = "Status update failed (" + res.status + "): " + msg;
+                  return;
+                }
+
+                statusMsgEl.textContent = "Supply Request #" + id + " marked as " + nextStatus + "!";
+                await loadRequests();
+              } catch (err) {
+                statusMsgEl.textContent = "Error updating status: " + err.message;
+              }
+            }
+
+            async function deleteRequest(id) {
+              if (!id) return;
+              statusMsgEl.textContent = "Deleting request #" + id + "...";
+              try {
+                const res = await fetch(apiBase + "/" + id, { method: "DELETE" });
+                if (!res.ok) {
+                  const msg = await res.text();
+                  statusMsgEl.textContent = "Delete failed (" + res.status + "): " + msg;
+                  return;
+                }
+                if (editingIdEl.value === String(id)) {
+                  resetFormMode();
+                }
+                statusMsgEl.textContent = "Supply Request #" + id + " deleted successfully!";
+                await loadRequests();
+              } catch (err) {
+                statusMsgEl.textContent = "Error deleting request: " + err.message;
+              }
+            }
+
+            formEl.addEventListener("submit", async function (e) {
+              e.preventDefault();
+              const idToUpdate = editingIdEl.value.trim();
+              const isUpdating = idToUpdate.length > 0;
+
+              const payload = {
+                farmerId: Number(farmerIdEl.value),
+                supplyName: supplyNameEl.value.trim(),
+                description: descriptionEl.value.trim(),
+                quantity: Number(quantityEl.value),
+                unit: unitEl.value,
+                status: statusSelectEl.value
+              };
+
+              if (isUpdating) {
+                payload.supplyRequestId = Number(idToUpdate);
+                if (requestDateEl.value) {
+                  payload.requestDate = requestDateEl.value;
+                }
+              }
+
+              statusMsgEl.textContent = isUpdating ? "Updating request #" + idToUpdate + "..." : "Saving supply request...";
+
+              try {
+                const url = isUpdating ? apiBase + "/" + idToUpdate : apiBase;
+                const method = isUpdating ? "PUT" : "POST";
+
+                const res = await fetch(url, {
+                  method: method,
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                  const msg = await res.text();
+                  statusMsgEl.textContent = (isUpdating ? "Update failed (" : "Add failed (") + res.status + "): " + msg;
+                  return;
+                }
+
+                statusMsgEl.textContent = isUpdating
+                  ? "Supply Request #" + idToUpdate + " updated successfully!"
+                  : "Supply Request added successfully!";
+                resetFormMode();
+                await loadRequests();
+              } catch (err) {
+                statusMsgEl.textContent = "Error saving request: " + err.message;
+              }
+            });
+
+            cancelEditBtnEl.addEventListener("click", resetFormMode);
+            filterStatusEl.addEventListener("change", renderRequests);
+            document.getElementById("refreshBtn").addEventListener("click", loadRequests);
+            loadRequests();
+    </script>
+</body>
+</html>

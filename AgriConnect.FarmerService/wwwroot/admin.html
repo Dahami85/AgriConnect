@@ -1,0 +1,294 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriConnect - Administration</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 16px;
+            background: #f6f8f6;
+            color: #222;
+        }
+
+        h1 {
+            color: #2e6f40;
+        }
+
+        .card {
+            background: #fff;
+            padding: 18px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+
+        textarea {
+            min-height: 75px;
+        }
+
+        button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-save {
+            background: #2e6f40;
+            color: #fff;
+        }
+
+        .btn-cancel {
+            background: #777;
+            color: #fff;
+            margin-left: 6px;
+        }
+
+        .btn-edit {
+            background: #1d6fa5;
+            color: #fff;
+            margin-right: 6px;
+        }
+
+        .btn-delete {
+            background: #c0392b;
+            color: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #2e6f40;
+            color: #fff;
+        }
+
+        #msg {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #2e6f40;
+        }
+    </style>
+</head>
+<body>
+    <div id="role-switcher"></div>
+    <div id="page-content"></div>
+    <h1>Administration</h1>
+
+    <div class="card">
+        <h3 id="formTitle">Add Admin Record</h3>
+        <form id="adminForm">
+            <input type="hidden" id="adminId" />
+            <div class="grid">
+                <div>
+                    <label for="adminName">Admin Name</label>
+                    <input type="text" id="adminName" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="actionTitle">Action Title</label>
+                    <input type="text" id="actionTitle" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="targetModule">Target Module</label>
+                    <input type="text" id="targetModule" maxlength="120" required />
+                </div>
+                <div>
+                    <label for="status">Status</label>
+                    <select id="status">
+                        <option value="Approved">Approved</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="full">
+                    <label for="remarks">Remarks</label>
+                    <textarea id="remarks" maxlength="500" required></textarea>
+                </div>
+            </div>
+            <div style="margin-top: 14px;">
+                <button type="submit" class="btn-save" id="saveBtn">Save Record</button>
+                <button type="button" class="btn-cancel" id="cancelBtn" onclick="resetAdminForm()" style="display:none;">Cancel</button>
+            </div>
+            <div id="msg"></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h3>Saved Admin Records</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Admin</th>
+                    <th>Action</th>
+                    <th>Module</th>
+                    <th>Remarks</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="adminTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>const adminApiUrl = '/api/AdminRecords';
+
+        function getAdminInput(id) {
+            return document.getElementById(id);
+        }
+
+        async function loadAdminRecords() {
+            const res = await fetch(adminApiUrl);
+            const data = await res.json();
+            const tbody = document.getElementById('adminTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            data.forEach(function (item) {
+                const tr = document.createElement('tr');
+                const safeJson = encodeURIComponent(JSON.stringify(item));
+                tr.innerHTML =
+                    '<td>' + item.adminId + '</td>' +
+                    '<td>' + escapeAdminHtml(item.adminName) + '</td>' +
+                    '<td>' + escapeAdminHtml(item.actionTitle) + '</td>' +
+                    '<td>' + escapeAdminHtml(item.targetModule) + '</td>' +
+                    '<td>' + escapeAdminHtml(item.remarks) + '</td>' +
+                    '<td>' + escapeAdminHtml(item.status) + '</td>' +
+                    '<td>' +
+                        '<button type="button" class="btn-edit" onclick="editAdminByEncoded(\'' + safeJson + '\')">Edit</button>' +
+                        '<button type="button" class="btn-delete" onclick="deleteAdminRecord(' + item.adminId + ')">Delete</button>' +
+                    '</td>';
+                tbody.appendChild(tr);
+            });
+        }
+
+        const adminForm = document.getElementById('adminForm');
+        if (adminForm) {
+            adminForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                const idVal = getAdminInput('adminId').value;
+                const payload = {
+                    adminId: idVal ? Number(idVal) : 0,
+                    adminName: getAdminInput('adminName').value.trim(),
+                    actionTitle: getAdminInput('actionTitle').value.trim(),
+                    targetModule: getAdminInput('targetModule').value.trim(),
+                    remarks: getAdminInput('remarks').value.trim(),
+                    status: getAdminInput('status').value
+                };
+
+                const res = await fetch(idVal ? adminApiUrl + '/' + idVal : adminApiUrl, {
+                    method: idVal ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    showAdminMessage(idVal ? 'Record updated!' : 'Record created!');
+                    resetAdminForm();
+                    loadAdminRecords();
+                } else {
+                    showAdminMessage('Error saving record.');
+                }
+            });
+        }
+
+        function editAdminByEncoded(encoded) {
+            const item = JSON.parse(decodeURIComponent(encoded));
+            getAdminInput('adminId').value = String(item.adminId);
+            getAdminInput('adminName').value = item.adminName || '';
+            getAdminInput('actionTitle').value = item.actionTitle || '';
+            getAdminInput('targetModule').value = item.targetModule || '';
+            getAdminInput('remarks').value = item.remarks || '';
+            getAdminInput('status').value = item.status || 'Approved';
+
+            const formTitle = document.getElementById('formTitle');
+            const saveBtn = document.getElementById('saveBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            if (formTitle) formTitle.textContent = 'Edit Record #' + item.adminId;
+            if (saveBtn) saveBtn.textContent = 'Update Record';
+            if (cancelBtn) cancelBtn.style.display = 'inline-block';
+        }
+
+        async function deleteAdminRecord(id) {
+            if (!confirm('Delete this record?')) return;
+            const res = await fetch(adminApiUrl + '/' + id, { method: 'DELETE' });
+            if (res.ok) {
+                showAdminMessage('Record deleted!');
+                loadAdminRecords();
+            }
+        }
+
+        function resetAdminForm() {
+            if (adminForm) adminForm.reset();
+            getAdminInput('adminId').value = '';
+            const formTitle = document.getElementById('formTitle');
+            const saveBtn = document.getElementById('saveBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            if (formTitle) formTitle.textContent = 'Add Admin Record';
+            if (saveBtn) saveBtn.textContent = 'Save Record';
+            if (cancelBtn) cancelBtn.style.display = 'none';
+        }
+
+        function showAdminMessage(text) {
+            const msg = document.getElementById('msg');
+            if (!msg) return;
+            msg.textContent = text;
+            setTimeout(function () { msg.textContent = ''; }, 3000);
+        }
+
+        function escapeAdminHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function (m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        loadAdminRecords();</script>
+    
+    <script src="role-gate.js"></script>
+    <script>
+         enforceRoleAccess("Admin");
+    </script>
+</body>
+</html>

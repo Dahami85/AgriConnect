@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgriConnect - Role Portal</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f5;
+            color: #1f2933;
+        }
+
+        #page-content {
+            max-width: 900px;
+            margin: 36px auto;
+            padding: 0 20px;
+        }
+
+        .portal-header h1 {
+            margin: 0 0 8px 0;
+            font-size: 28px;
+            color: #1b5e20;
+        }
+
+        .portal-header p {
+            margin: 0 0 24px 0;
+            color: #52606d;
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .role-card {
+            background: #ffffff;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+            .role-card h2 {
+                margin: 0 0 6px 0;
+                font-size: 18px;
+            }
+
+            .role-card p {
+                margin: 0;
+                font-size: 13px;
+                color: #616e7c;
+            }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .btn-select {
+            background-color: #2e7d32;
+            color: #ffffff;
+            width: 100%;
+        }
+
+        .login-panel {
+            display: none;
+            background: #ffffff;
+            border: 1px solid #cbd2d9;
+            border-radius: 8px;
+            padding: 20px;
+            max-width: 420px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+            .form-group label {
+                display: block;
+                margin-bottom: 5px;
+                font-size: 13px;
+                font-weight: bold;
+            }
+
+            .form-group input {
+                width: 100%;
+                padding: 9px 12px;
+                border: 1px solid #bcccdc;
+                border-radius: 6px;
+            }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-submit {
+            background-color: #1b5e20;
+            color: #ffffff;
+            flex: 1;
+        }
+
+        .btn-cancel {
+            background-color: #e4e7eb;
+            color: #323f4b;
+        }
+
+        .error-msg {
+            color: #c62828;
+            font-size: 13px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="role-switcher"></div>
+
+    <div id="page-content">
+        <div class="portal-header">
+            <h1>AgriConnect Role Portal</h1>
+            <p>Select a role to continue or sign in for restricted roles.</p>
+        </div>
+
+        <div class="role-grid">
+            <div class="role-card">
+                <div>
+                    <h2>Farmer</h2>
+                    <p>Open access to Farmer workspace.</p>
+                </div>
+                <button type="button" id="btn-farmer" class="btn-select">Continue as Farmer</button>
+            </div>
+
+            <div class="role-card">
+                <div>
+                    <h2>Supplier</h2>
+                    <p>Open access to Supplier workspace.</p>
+                </div>
+                <button type="button" id="btn-supplier" class="btn-select">Continue as Supplier</button>
+            </div>
+
+            <div class="role-card">
+                <div>
+                    <h2>Agriculture Officer</h2>
+                    <p>Requires Officer credentials.</p>
+                </div>
+                <button type="button" id="btn-officer" class="btn-select">Officer Login</button>
+            </div>
+
+            <div class="role-card">
+                <div>
+                    <h2>Administration</h2>
+                    <p>Requires Admin credentials.</p>
+                </div>
+                <button type="button" id="btn-admin" class="btn-select">Admin Login</button>
+            </div>
+        </div>
+
+        <div id="login-panel" class="login-panel">
+            <h3 id="login-title">Sign In</h3>
+            <form id="role-login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required />
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">Sign In</button>
+                    <button type="button" id="btn-cancel-login" class="btn-cancel">Cancel</button>
+                </div>
+                <div id="login-error" class="error-msg"></div>
+            </form>
+        </div>
+    </div>
+
+    <script src="role-gate.js"></script>
+    <script>
+// @ts-nocheck
+                        (function () {
+                            var targetRole = "";
+
+                            function openBox(roleName, titleText) {
+                                targetRole = roleName;
+                                var titleEl = document.getElementById("login-title");
+                                var panelEl = document.getElementById("login-panel");
+                                var errEl = document.getElementById("login-error");
+                                var userEl = document.getElementById("username");
+                                var passEl = document.getElementById("password");
+
+                                if (titleEl) titleEl.textContent = titleText;
+                                if (errEl) errEl.textContent = "";
+                                if (userEl) userEl.value = "";
+                                if (passEl) passEl.value = "";
+                                if (panelEl) panelEl.style.display = "block";
+                                if (userEl && userEl.focus) userEl.focus();
+                            }
+
+                            function closeBox() {
+                                targetRole = "";
+                                var panelEl = document.getElementById("login-panel");
+                                var errEl = document.getElementById("login-error");
+                                if (panelEl) panelEl.style.display = "none";
+                                if (errEl) errEl.textContent = "";
+                            }
+
+                            function goRole(roleName, fallbackPage) {
+                                if (typeof selectRole === "function") {
+                                    selectRole(roleName);
+                                } else {
+                                    sessionStorage.setItem("activeRole", roleName);
+                                    window.location.href = fallbackPage;
+                                }
+                            }
+
+                            var bFarmer = document.getElementById("btn-farmer");
+                            var bSupplier = document.getElementById("btn-supplier");
+                            var bOfficer = document.getElementById("btn-officer");
+                            var bAdmin = document.getElementById("btn-admin");
+                            var bCancel = document.getElementById("btn-cancel-login");
+                            var fLogin = document.getElementById("role-login-form");
+
+                            if (bFarmer) bFarmer.addEventListener("click", function () { goRole("Farmer", "farmers.html"); });
+                            if (bSupplier) bSupplier.addEventListener("click", function () { goRole("Supplier", "supplier.html"); });
+                            if (bOfficer) bOfficer.addEventListener("click", function () { openBox("Officer", "Agriculture Officer Login"); });
+                            if (bAdmin) bAdmin.addEventListener("click", function () { openBox("Admin", "Administration Login"); });
+                            if (bCancel) bCancel.addEventListener("click", closeBox);
+
+                            if (fLogin) {
+                                fLogin.addEventListener("submit", function (ev) {
+                                    if (ev && ev.preventDefault) ev.preventDefault();
+                                    var errEl = document.getElementById("login-error");
+                                    var userEl = document.getElementById("username");
+                                    var passEl = document.getElementById("password");
+                                    var uVal = userEl ? String(userEl.value || "") : "";
+                                    var pVal = passEl ? String(passEl.value || "") : "";
+
+                                    var ok = typeof attemptRoleLogin === "function"
+                                        ? attemptRoleLogin(targetRole, uVal, pVal)
+                                        : false;
+
+                                    if (ok) {
+                                        sessionStorage.setItem("activeRole", targetRole);
+                                        sessionStorage.setItem("authRole", targetRole);
+                                        window.location.href = targetRole === "Admin" ? "admin.html" : "officer.html";
+                                    } else if (errEl) {
+                                        errEl.textContent = "Invalid username or password.";
+                                    }
+                                });
+                            }
+                        })();
+    </script>
+</body>
+</html>
