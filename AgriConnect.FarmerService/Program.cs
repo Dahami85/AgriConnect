@@ -15,6 +15,14 @@ builder.Services.AddDbContext<AdminDbContext>(Options => Options.UseSqlServer(bu
 //builder.Services.AddOpeanApi();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    services.GetRequiredService<FarmerDbContext>().Database.Migrate();
+    services.GetRequiredService<SupplierDbContext>().Database.Migrate();
+    services.GetRequiredService<OfficerDbContext>().Database.Migrate();
+    services.GetRequiredService<AdminDbContext>().Database.Migrate();
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
