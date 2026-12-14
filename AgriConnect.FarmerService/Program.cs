@@ -18,10 +18,17 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-    services.GetRequiredService<FarmerDbContext>().Database.Migrate();
-    services.GetRequiredService<SupplierDbContext>().Database.Migrate();
-    services.GetRequiredService<OfficerDbContext>().Database.Migrate();
-    services.GetRequiredService<AdminDbContext>().Database.Migrate();
+    try
+    {
+        services.GetRequiredService<FarmerDbContext>().Database.EnsureCreated();
+        services.GetRequiredService<SupplierDbContext>().Database.EnsureCreated();
+        services.GetRequiredService<OfficerDbContext>().Database.EnsureCreated();
+        services.GetRequiredService<AdminDbContext>().Database.EnsureCreated();
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Database startup warning: {ex.Message}");
+    }
 }
 
 // Configure the HTTP request pipeline.
